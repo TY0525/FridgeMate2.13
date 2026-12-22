@@ -5,6 +5,14 @@ function el(id) {
 
 const PRESET_AVATARS = ["🙂", "🐶", "🐱", "🐻", "🦊", "🐸", "🐧", "🍓"];
 const MAGNET_EMOJIS = ["🧲", "⭐", "🍓", "🥛", "🍀", "💛", "🧸", "🍡"];
+const FOOD_CATEGORIES = {
+    produce: "蔬果",
+    meat: "肉類海鮮",
+    dairy: "乳製品／蛋",
+    drink: "飲料／酒水",
+    condiment: "醬料／乾貨",
+    other: "其他"
+};
 
 let userName = localStorage.getItem("fridgeName") || "";
 let userAvatar = localStorage.getItem("fridgeAvatar") || PRESET_AVATARS[0];
@@ -15,6 +23,7 @@ let notebookCollapsed = localStorage.getItem("fridgeNotebookCollapsed") === "1";
 let shoppingCollapsed = localStorage.getItem("fridgeShoppingCollapsed") === "1";
 let shoppingItems = JSON.parse(localStorage.getItem("fridgeShoppingList") || "[]");
 let searchQuery = "";
+let activeCategory = "all";
 let activeNoteKey = null;
 let pendingMagnetKey = null;
 
@@ -133,6 +142,7 @@ function switchView() {
     el("add").textContent = opened ? "＋ 新增食物" : "＋ 新增留言";
 
     if (opened) {
+        renderCategoryFilters();
         drawFoods();
     } else {
         drawNotes();
@@ -169,14 +179,44 @@ el("toggle").onclick = function() {
     switchView();
 };
 
+// 食物分類篩選按鈕
+function renderCategoryFilters() {
+    const box = el("categoryFilters");
+    if (!box) return;
+    box.textContent = "";
+
+    const options = [["all", "全部"], ...Object.entries(FOOD_CATEGORIES)];
+    options.forEach(function([key, label]) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "category-btn" + (activeCategory === key ? " active" : "");
+        btn.textContent = label;
+        btn.onclick = function() {
+            activeCategory = key;
+            renderCategoryFilters();
+            drawFoods();
+        };
+        box.appendChild(btn);
+    });
+}
+renderCategoryFilters();
+
 // 搜尋食物與一鍵清除
 function updateSearchUI(matched, total) {
     const clearBtn = el("clearSearch");
     const meta = el("searchMeta");
+    const isFiltering = Boolean(searchQuery) || activeCategory !== "all";
     if (clearBtn) clearBtn.hidden = !searchQuery;
     if (meta) {
-        meta.hidden = !searchQuery;
-        meta.textContent = searchQuery ? `找到 ${matched} / ${total} 筆符合「${searchQuery}」的食物` : "";
+        meta.hidden = !isFiltering;
+        if (!isFiltering) {
+            meta.textContent = "";
+        } else {
+            const catText = activeCategory !== "all" ? "分類「" + FOOD_CATEGORIES[activeCategory] + "」" : "";
+            const qText = searchQuery ? "「" + searchQuery + "」" : "";
+            const sep = catText && qText ? "＋" : "";
+            meta.textContent = `找到 ${matched} / ${total} 筆符合${catText}${sep}${qText}的食物`;
+        }
     }
 }
 el("searchFood").oninput = function(e) {
@@ -253,12 +293,12 @@ function attachDrag(elem, container, rot, onDrop, onClick) {
     elem.onpointercancel = finish;
 }
 
-// 新增表單（欄位與原本 Firebase 規則完全一致）
+// 新增表單
 el("add").onclick = function() {
     el("editor").reset();
     el("foodFields").hidden = !opened;
     el("messageFields").hidden = opened;
-    el("food").disabled = el("qty").disabled = el("expiry").disabled = !opened;
+    el("food").disabled = el("category").disabled = el("qty").disabled = el("expiry").disabled = !opened;
     el("message").disabled = opened;
     el("heading").textContent = opened ? "新增食物" : "新增留言";
     setAuthorLine(el("author"), opened ? "購買者：" : "留言者：", userName, userAvatar);
@@ -271,10 +311,12 @@ el("editor").onsubmit = async function(event) {
     let data;
     if (opened) {
         let name = el("food").value.trim();
+        let category = el("category").value;
+        if (!FOOD_CATEGORIES[category]) category = "other";
         let count = Number(el("qty").value);
         let date = el("expiry").value;
         if (!name || !Number.isInteger(count) || count < 1 || !date) return alert("請完整填寫食物資料");
-        data = {name:name, buyer:userName, count:count, date:date};
+        data = {name:name, category:category, buyer:userName, count:count, date:date};
     } else {
         let content = el("message").value.trim();
         if (!content) return alert("請輸入留言");
@@ -406,7 +448,7 @@ function drawMagnets() {
     });
 }
 
-// 食物列表（搜尋、依到期日排序、即期分色、頭像顯示）
+// 食物列表（分類、搜尋、依到期日排序、即期分色、頭像顯示）
 function drawFoods() {
     let list = el("foodList");
     list.textContent = "";
@@ -415,14 +457,22 @@ function drawFoods() {
 
     let entries = Object.entries(foods).map(function([key, food]) {
         let days = (Date.parse(food.date) - today) / 86400000;
-        return { key: key, ...food, days: days };
+        let category = FOOD_CATEGORIES[food.category] ? food.category : "other";
+        return { key: key, ...food, category: category, days: days };
     });
 
     const totalCount = entries.length;
 
+    if (activeCategory !== "all") {
+        entries = entries.filter(function(f) {
+            return f.category === activeCategory;
+        });
+    }
+
     if (searchQuery) {
         entries = entries.filter(function(f) {
-            return (f.name + " " + f.buyer).toLowerCase().includes(searchQuery);
+            const catLabel = FOOD_CATEGORIES[f.category] || "";
+            return (f.name + " " + f.buyer + " " + catLabel).toLowerCase().includes(searchQuery);
         });
     }
 
@@ -434,7 +484,8 @@ function drawFoods() {
     });
 
     if (!entries.length) {
-        append(list, "div", searchQuery ? "找不到符合搜尋條件的食物" : "冰箱裡還沒有食物").className = "food-meta";
+        const emptyMsg = (searchQuery || activeCategory !== "all") ? "找不到符合篩選條件的食物" : "冰箱裡還沒有食物";
+        append(list, "div", emptyMsg).className = "food-meta";
         drawExpiryNotebook();
         return;
     }
@@ -455,6 +506,11 @@ function drawFoods() {
         let title = document.createElement("strong");
         title.textContent = f.name;
         info.appendChild(title);
+
+        let catBadge = document.createElement("span");
+        catBadge.className = "badge cat-" + f.category;
+        catBadge.textContent = FOOD_CATEGORIES[f.category] || "其他";
+        info.appendChild(catBadge);
 
         let ownerBadge = document.createElement("span");
         ownerBadge.className = "badge owner";
@@ -522,7 +578,8 @@ function drawExpiryNotebook() {
     const urgent = Object.entries(foods)
         .map(function([key, food]) {
             const days = (Date.parse(food.date) - today) / 86400000;
-            return { key: key, ...food, days: days };
+            const category = FOOD_CATEGORIES[food.category] ? food.category : "other";
+            return { key: key, ...food, category: category, days: days };
         })
         .filter(function(f) { return f.days <= 3; })
         .sort(function(a, b) { return a.days - b.days; });
@@ -547,7 +604,7 @@ function drawExpiryNotebook() {
         const hint = f.days < 0 ? "已過期" : f.days === 0 ? "今天到期" : f.days === 1 ? "明天到期" : "剩 " + f.days + " 天";
         const meta = document.createElement("div");
         meta.className = "expiry-item-meta";
-        meta.textContent = f.date + " · " + hint + " · " + f.buyer;
+        meta.textContent = (FOOD_CATEGORIES[f.category] || "其他") + " · " + f.date + " · " + hint + " · " + f.buyer;
 
         info.append(title, meta);
 

@@ -201,7 +201,7 @@ main.is-open #inside {
   z-index: 4;
 }
 
-/* 搜尋框與清除按鈕 */
+/* 搜尋框、分類篩選與清除按鈕 */
 .toolbar { margin-bottom: 12px; }
 .search-wrap { position: relative; display: flex; align-items: center; }
 .toolbar input {
@@ -228,6 +228,24 @@ main.is-open #inside {
   line-height: 1;
 }
 .search-clear:hover { transform: none !important; background: #e2e8f0 !important; }
+.category-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.category-btn {
+  padding: 4px 10px;
+  margin: 0;
+  font-size: 12.5px;
+  border-radius: 999px;
+  box-shadow: 0 2px #42596c;
+  background: #fff;
+}
+.category-btn.active {
+  background: #ffdf83;
+  outline: 2px solid #397aa3;
+}
 .search-meta {
   font-size: 12.5px;
   color: #475569;
@@ -252,6 +270,12 @@ main.is-open #inside {
 .badge.owner { background: #e2e8f0; color: #334155; }
 .badge.soon { background: #fde68a; color: #92400e; }
 .badge.late { background: #fecaca; color: #991b1b; }
+.badge.cat-produce { background: #dcfce7; color: #166534; }
+.badge.cat-meat { background: #fee2e2; color: #991b1b; }
+.badge.cat-dairy { background: #fef9c3; color: #854d0e; }
+.badge.cat-drink { background: #e0f2fe; color: #075985; }
+.badge.cat-condiment { background: #f3e8ff; color: #6b21a8; }
+.badge.cat-other { background: #e2e8f0; color: #334155; }
 .food-actions { display: flex; align-items: center; }
 .food-actions button { padding: 5px 12px; font-size: 14px; margin: 2px; box-shadow: 0 2px #42596c; }
 .food-actions button:active { transform: scale(.94); }

@@ -40,9 +40,10 @@
     <div id="inside" class="inside-panel">
       <div class="toolbar">
         <div class="search-wrap">
-          <input id="searchFood" type="search" placeholder="搜尋食物或購買者…">
+          <input id="searchFood" type="search" placeholder="搜尋食物、分類或購買者…">
           <button id="clearSearch" type="button" class="search-clear" hidden aria-label="清除搜尋">×</button>
         </div>
+        <div id="categoryFilters" class="category-filters" role="group" aria-label="食物分類篩選"></div>
         <div id="searchMeta" class="search-meta" hidden></div>
       </div>
       <div id="foodList" class="food-list"></div>
@@ -102,7 +103,7 @@
 </div>
 <p id="status"></p>
 
-<!-- 共用新增表單（欄位與原本 Firebase 規則完全相容） -->
+<!-- 共用新增表單（已支援食物分類） -->
 <dialog id="popup">
   <form id="editor">
     <h2 id="heading"></h2>
@@ -118,6 +119,14 @@
     </div>
     <div id="foodFields">
       <label>食物名稱<input type="text" id="food" maxlength="32" required></label>
+      <label>食物分類<select id="category" required>
+        <option value="produce">蔬果</option>
+        <option value="meat">肉類海鮮</option>
+        <option value="dairy">乳製品／蛋</option>
+        <option value="drink">飲料／酒水</option>
+        <option value="condiment">醬料／乾貨</option>
+        <option value="other" selected>其他</option>
+      </select></label>
       <label>食物數量<input type="number" id="qty" min="1" max="999999" step="1" value="1" required></label>
       <label>有效期限<input type="date" id="expiry" max="9999-12-31" required></label>
     </div>
