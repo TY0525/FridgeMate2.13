@@ -118,8 +118,21 @@
     </div>
     <div id="foodFields">
       <label>食物名稱<input type="text" id="food" maxlength="32" required></label>
+      <label>食物分類<select id="category">
+        <option value="蔬果">🥬 蔬果</option>
+        <option value="肉類海鮮">🥩 肉類海鮮</option>
+        <option value="乳製品/蛋">🥛 乳製品/蛋</option>
+        <option value="飲料">🥤 飲料</option>
+        <option value="熟食/剩菜">🍱 熟食/剩菜</option>
+        <option value="調味料">🧂 調味料</option>
+        <option value="其他">📦 其他</option>
+      </select></label>
       <label>食物數量<input type="number" id="qty" min="1" max="999999" step="1" value="1" required></label>
       <label>有效期限<input type="date" id="expiry" max="9999-12-31" required></label>
+      <label class="checkbox-label">
+        <input type="checkbox" id="shared" checked>
+        <span>開放共享（未勾選時，僅建立者可修改數量與刪除）</span>
+      </label>
     </div>
     <button id="save">發布</button>
     <button id="cancel" type="button">取消</button>
