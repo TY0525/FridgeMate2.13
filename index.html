@@ -37,9 +37,13 @@
     </div>
 
     <!-- 冰箱內部 -->
-    <div id="inside" class="inside-panel" hidden>
+    <div id="inside" class="inside-panel">
       <div class="toolbar">
-        <input id="searchFood" type="search" placeholder="搜尋食物或購買者…">
+        <div class="search-wrap">
+          <input id="searchFood" type="search" placeholder="搜尋食物或購買者…">
+          <button id="clearSearch" type="button" class="search-clear" hidden aria-label="清除搜尋">×</button>
+        </div>
+        <div id="searchMeta" class="search-meta" hidden></div>
       </div>
       <div id="foodList" class="food-list"></div>
     </div>

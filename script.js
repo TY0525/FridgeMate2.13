@@ -123,13 +123,22 @@ function showBoard() {
     switchView();
 }
 function switchView() {
-    el("outside").hidden = opened;
-    el("inside").hidden = !opened;
+    const main = document.querySelector("main");
+    if (main) main.classList.toggle("is-open", opened);
+
+    el("outside").hidden = false;
+    el("inside").hidden = false;
     el("addMagnet").hidden = opened;
     el("toggle").textContent = opened ? "關閉冰箱" : "打開冰箱";
     el("add").textContent = opened ? "＋ 新增食物" : "＋ 新增留言";
-    if (opened) drawFoods();
-    else { drawNotes(); drawMagnets(); drawExpiryNotebook(); }
+
+    if (opened) {
+        drawFoods();
+    } else {
+        drawNotes();
+        drawMagnets();
+        drawExpiryNotebook();
+    }
 }
 if (userName) showBoard();
 el("login").onsubmit = function(event) {
@@ -142,7 +151,11 @@ el("login").onsubmit = function(event) {
     showBoard();
 };
 el("rename").onclick = function() {
-    el("inside").hidden = el("notes").hidden = el("magnetLayer").hidden = el("actions").hidden = el("rename").hidden = true;
+    opened = false;
+    const main = document.querySelector("main");
+    if (main) main.classList.remove("is-open");
+
+    el("notes").hidden = el("magnetLayer").hidden = el("actions").hidden = el("rename").hidden = true;
     el("outside").hidden = el("login").hidden = el("back").hidden = false;
     el("nickname").value = userName;
     el("avatarFile").value = "";
@@ -156,11 +169,26 @@ el("toggle").onclick = function() {
     switchView();
 };
 
-// 搜尋食物
+// 搜尋食物與一鍵清除
+function updateSearchUI(matched, total) {
+    const clearBtn = el("clearSearch");
+    const meta = el("searchMeta");
+    if (clearBtn) clearBtn.hidden = !searchQuery;
+    if (meta) {
+        meta.hidden = !searchQuery;
+        meta.textContent = searchQuery ? `找到 ${matched} / ${total} 筆符合「${searchQuery}」的食物` : "";
+    }
+}
 el("searchFood").oninput = function(e) {
     searchQuery = e.target.value.trim().toLowerCase();
     drawFoods();
 };
+el("clearSearch")?.addEventListener("click", function() {
+    searchQuery = "";
+    el("searchFood").value = "";
+    el("searchFood").focus();
+    drawFoods();
+});
 
 // 貼磁鐵（無限個，僅外門顯示按鈕）
 el("addMagnet").onclick = function() {
@@ -390,11 +418,15 @@ function drawFoods() {
         return { key: key, ...food, days: days };
     });
 
+    const totalCount = entries.length;
+
     if (searchQuery) {
         entries = entries.filter(function(f) {
             return (f.name + " " + f.buyer).toLowerCase().includes(searchQuery);
         });
     }
+
+    updateSearchUI(entries.length, totalCount);
 
     // 依照過期順序排列（最急／已過期排最前面）
     entries.sort(function(a, b) {

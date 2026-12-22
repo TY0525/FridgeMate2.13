@@ -72,21 +72,39 @@ label { display: block; text-align: left; }
   gap: 18px;
 }
 
-/* 冰箱門、把手與腳座 */
+/* 3D 冰箱開關門舞台、把手與腳座 */
 main {
   flex: 0 1 580px; width: min(580px, 100%); margin: 0; position: relative; border-radius: 30px;
-  box-shadow: 7px 9px #e8dfce; background: #40586b; perspective: 1400px;
+  box-shadow: 7px 9px #e8dfce; background: #40586b; perspective: 1600px;
 }
 main:before, main:after {
   content: ""; position: absolute; bottom: -11px; left: 9%; width: 46px; height: 14px;
   background: #40586b; border-radius: 5px;
 }
 main:after { left: auto; right: 9%; }
-#outside { position: relative; }
+
+#outside {
+  position: relative;
+  z-index: 3;
+  transform-origin: left center;
+  transform: rotateY(0deg);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+  backface-visibility: hidden;
+  will-change: transform, opacity;
+}
+
+/* 開門狀態：門向左掀開 */
+main.is-open #outside {
+  transform: rotateY(-105deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
 .door, #inside {
   border: 3px solid #40586b; background: #addcf6;
-  box-shadow: inset 5px 6px #d5f0ff, inset -6px -5px #8dc5e6; position: relative;
+  box-shadow: inset 5px 6px #d5f0ff, inset -6px -5px #8dc5e6;
 }
+.door { position: relative; }
 .top { border-radius: 30px 30px 12px 12px; margin-bottom: 4px; padding: 17px 6% 12px 16%; }
 img { width: 100%; display: block; pointer-events: none; }
 .bottom { border-radius: 12px 12px 30px 30px; padding: 16px 14px 16px 12%; height: clamp(390px, 52vh, 520px); position: relative; }
@@ -159,20 +177,63 @@ dialog[open] { animation: popIn .2s ease; }
 .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .magnet-modal-card .modal-actions { justify-content: center; }
 
-/* 冰箱內部：搜尋列、即期分色卡片與動畫 */
+/* 冰箱內部：墊在門後面，開門時浮現 */
 #inside {
-  border-radius: 28px; padding: 16px; min-height: 500px; max-height: 620px; overflow: auto;
-  background: #f8fcff; box-shadow: inset 0 0 0 13px #addcf6; text-align: left;
-  animation: insideIn .26s ease;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 28px;
+  padding: 16px;
+  overflow: auto;
+  background: #f8fcff;
+  box-shadow: inset 0 0 0 13px #addcf6;
+  text-align: left;
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  pointer-events: none;
 }
-@keyframes insideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+main.is-open #inside {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+  z-index: 4;
+}
+
+/* 搜尋框與清除按鈕 */
 .toolbar { margin-bottom: 12px; }
+.search-wrap { position: relative; display: flex; align-items: center; }
 .toolbar input {
-  margin: 0; padding: 9px 12px; font-size: 14px;
+  margin: 0;
+  padding: 9px 36px 9px 12px;
+  font-size: 14px;
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .toolbar input:focus {
   outline: none; border-color: #397aa3; box-shadow: 0 0 0 3px rgba(57, 122, 163, .18); transform: translateY(-1px);
+}
+.search-clear {
+  position: absolute;
+  right: 8px;
+  width: 24px;
+  height: 24px;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 999px !important;
+  border: 1.5px solid rgba(64, 88, 107, .35) !important;
+  background: #eef2f6 !important;
+  box-shadow: none !important;
+  font-size: 15px !important;
+  line-height: 1;
+}
+.search-clear:hover { transform: none !important; background: #e2e8f0 !important; }
+.search-meta {
+  font-size: 12.5px;
+  color: #475569;
+  margin-top: 6px;
+  padding-left: 4px;
+  font-weight: bold;
 }
 
 .food-list { display: grid; gap: 10px; }
