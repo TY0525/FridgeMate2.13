@@ -258,8 +258,7 @@ el("add").onclick = function() {
     el("editor").reset();
     el("foodFields").hidden = !opened;
     el("messageFields").hidden = opened;
-    el("food").disabled = el("qty").disabled = el("expiry").disabled = el("category").disabled = el("shared").disabled = !opened;
-    if (opened) el("shared").checked = true;
+    el("food").disabled = el("qty").disabled = el("expiry").disabled = !opened;
     el("message").disabled = opened;
     el("heading").textContent = opened ? "新增食物" : "新增留言";
     setAuthorLine(el("author"), opened ? "購買者：" : "留言者：", userName, userAvatar);
@@ -275,9 +274,7 @@ el("editor").onsubmit = async function(event) {
         let count = Number(el("qty").value);
         let date = el("expiry").value;
         if (!name || !Number.isInteger(count) || count < 1 || !date) return alert("請完整填寫食物資料");
-        let category = el("category").value || "其他";
-        let shared = !!el("shared").checked;
-        data = {name:name, buyer:userName, count:count, date:date, category:category, shared:shared, uid:uid};
+        data = {name:name, buyer:userName, count:count, date:date};
     } else {
         let content = el("message").value.trim();
         if (!content) return alert("請輸入留言");
@@ -363,9 +360,7 @@ function openNoteModal(key) {
     let d = new Date(note.time);
     el("noteModalTime").textContent = (d.getMonth() + 1) + "/" + d.getDate() + " " + d.toTimeString().slice(0, 5);
     el("noteModalContent").textContent = note.content;
-    const isMyNote = note.uid === uid;
-    el("noteModalDelete").hidden = !isMyNote;
-    el("noteModalDelete").disabled = !isMyNote;
+    el("noteModalDelete").hidden = (note.uid !== uid);
     el("noteModal").showModal();
 }
 el("noteModalClose").onclick = function() { el("noteModal").close(); };
@@ -427,7 +422,7 @@ function drawFoods() {
 
     if (searchQuery) {
         entries = entries.filter(function(f) {
-            return (f.name + " " + f.buyer + " " + (f.category || "")).toLowerCase().includes(searchQuery);
+            return (f.name + " " + f.buyer).toLowerCase().includes(searchQuery);
         });
     }
 
@@ -466,19 +461,6 @@ function drawFoods() {
         ownerBadge.textContent = f.buyer;
         info.appendChild(ownerBadge);
 
-        if (f.category) {
-            let catBadge = document.createElement("span");
-            catBadge.className = "badge cat";
-            catBadge.textContent = f.category;
-            info.appendChild(catBadge);
-        }
-
-        const isShared = f.shared !== false;
-        let shareBadge = document.createElement("span");
-        shareBadge.className = "badge " + (isShared ? "shared" : "private");
-        shareBadge.textContent = isShared ? "可共享" : "私人";
-        info.appendChild(shareBadge);
-
         let hint = f.days < 0 ? "已過期" : f.days === 0 ? "今天到期" : f.days === 1 ? "明天到期" : f.days <= 3 ? "剩 " + f.days + " 天" : "新鮮";
         let dateBadge = document.createElement("span");
         dateBadge.className = "badge " + (f.days <= 0 ? "late" : f.days <= 3 ? "soon" : "owner");
@@ -493,21 +475,12 @@ function drawFoods() {
 
         let actions = document.createElement("div");
         actions.className = "food-actions";
-        const isOwner = f.uid ? (f.uid === uid) : (f.buyer === userName);
-        const canModify = (f.shared !== false) || isOwner;
-        if (canModify) {
-            append(actions, "button", "－1").onclick = function() {
-                database.less(f.key).catch(showError);
-            };
-            append(actions, "button", "刪除").onclick = function() {
-                if (confirm("確定要刪除這項食物嗎？")) database.remove("foods", f.key).catch(showError);
-            };
-        } else {
-            let lock = document.createElement("span");
-            lock.className = "locked-tip";
-            lock.textContent = "🔒 私人";
-            actions.appendChild(lock);
-        }
+        append(actions, "button", "－1").onclick = function() {
+            database.less(f.key).catch(showError);
+        };
+        append(actions, "button", "刪除").onclick = function() {
+            if (confirm("確定要刪除這項食物嗎？")) database.remove("foods", f.key).catch(showError);
+        };
 
         card.append(main, actions);
         list.appendChild(card);
@@ -578,24 +551,16 @@ function drawExpiryNotebook() {
 
         info.append(title, meta);
 
-        const isOwner = f.uid ? (f.uid === uid) : (f.buyer === userName);
-        const canModify = (f.shared !== false) || isOwner;
-        if (canModify) {
-            const minusBtn = document.createElement("button");
-            minusBtn.type = "button";
-            minusBtn.className = "expiry-minus";
-            minusBtn.textContent = "－1";
-            minusBtn.onclick = function() {
-                if (!database || !database.less) return;
-                database.less(f.key).catch(showError);
-            };
-            row.append(info, minusBtn);
-        } else {
-            const lock = document.createElement("span");
-            lock.className = "locked-tip";
-            lock.textContent = "🔒";
-            row.append(info, lock);
-        }
+        const minusBtn = document.createElement("button");
+        minusBtn.type = "button";
+        minusBtn.className = "expiry-minus";
+        minusBtn.textContent = "－1";
+        minusBtn.onclick = function() {
+            if (!database || !database.less) return;
+            database.less(f.key).catch(showError);
+        };
+
+        row.append(info, minusBtn);
         box.appendChild(row);
     });
 }
